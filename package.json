@@ -1,0 +1,30 @@
+{
+  "name": "tscrawler",
+  "version": "1.0.0",
+  "description": "A webcrawler in TypeScript",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "tsx ./src/index.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeteHDev/tscrawler.git"
+  },
+  "keywords": [
+    "Webcrawler",
+    "TypeScript"
+  ],
+  "author": "PeteHDev",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/PeteHDev/tscrawler/issues"
+  },
+  "homepage": "https://github.com/PeteHDev/tscrawler#readme",
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
