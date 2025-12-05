@@ -16,38 +16,48 @@ export function getFirstParagraphFromHTML(html: string) {
 
 export function getURLsFromHTML(html: string, baseURL: string): string[] {
     const urls: string[] = [];
-    const dom = new JSDOM(html);
-    const links = dom.window.document.querySelectorAll("a");
-    links.forEach(link => {
-        const href = link.getAttribute("href");
-        if (href) {
-            let newURL = href;
-            try {
-                const urlObj = new URL(href);
-            } catch {
-                newURL = baseURL + href;
-            }
-            urls.push(newURL);
+    try {
+        const dom = new JSDOM(html);
+        const doc = dom.window.document;
+        const anchors = doc.querySelectorAll("a");
+
+        anchors.forEach((anchor) => {
+        const href = anchor.getAttribute("href");
+        if (!href) return;
+
+        try {
+            const absoluteURL = new URL(href, baseURL).toString();
+            urls.push(absoluteURL);
+        } catch (err) {
+            console.error(`invalid href '${href}':`, err);
         }
-    });
+        });
+    } catch (err) {
+        console.error("failed to parse HTML:", err);
+    }
     return urls;
 }
 
 export function getImagesFromHTML(html: string, baseURL: string): string[] {
-    const images: string[] = [];
-    const dom = new JSDOM(html);
-    const links = dom.window.document.querySelectorAll("img");
-    links.forEach(link => {
-        const src = link.getAttribute("src");
-        if (src) {
-            let newURL = src;
-            try {
-                const urlObj = new URL(src);
-            } catch {
-                newURL = baseURL + src;
-            }
-            images.push(newURL);
+    const imageURLs: string[] = [];
+    try {
+        const dom = new JSDOM(html);
+        const doc = dom.window.document;
+        const images = doc.querySelectorAll("img");
+
+        images.forEach((img) => {
+        const src = img.getAttribute("src");
+        if (!src) return;
+
+        try {
+            const absoluteURL = new URL(src, baseURL).toString();
+            imageURLs.push(absoluteURL);
+        } catch (err) {
+            console.error(`invalid src '${src}':`, err);
         }
-    });
-    return images;
+        });
+    } catch (err) {
+        console.error("failed to parse HTML:", err);
+    }
+    return imageURLs;
 }

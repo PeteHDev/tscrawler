@@ -101,7 +101,7 @@ test("getURLsFromHTML absolute", () => {
   `;
 
   const actual = getURLsFromHTML(inputBody, inputURL);
-  const expected = ["https://blog.boot.dev"];
+  const expected = ["https://blog.boot.dev/"];
 
   expect(actual).toEqual(expected);
 });
@@ -139,8 +139,8 @@ test("getURLsFromHTML mixed", () => {
   const actual = getURLsFromHTML(inputBody, inputURL);
   const expected = [
     "https://blog.boot.dev/about_page",
-    "https://blog.boot.dev",
-    "https://google.com",
+    "https://blog.boot.dev/",
+    "https://google.com/",
   ];
 
   expect(actual).toEqual(expected);
