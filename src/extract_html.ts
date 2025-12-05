@@ -15,5 +15,20 @@ export function getFirstParagraphFromHTML(html: string) {
 }
 
 export function getURLsFromHTML(html: string, baseURL: string): string[] {
-    return [];
+    const urls: string[] = [];
+    const dom = new JSDOM(html);
+    const links = dom.window.document.querySelectorAll("a");
+    links.forEach(link => {
+        const href = link.getAttribute("href");
+        if (href) {
+            let newURL = href;
+            try {
+                const urlObj = new URL(href);
+            } catch {
+                newURL = baseURL + href;
+            }
+            urls.push(newURL);
+        }
+    });
+    return urls;
 }
