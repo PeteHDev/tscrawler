@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { getH1FromHTML, getFirstParagraphFromHTML, getURLsFromHTML } from './extract_html'
+import { getH1FromHTML, getFirstParagraphFromHTML, getURLsFromHTML, getImagesFromHTML } from './extract_html'
 
 test("getH1FromHTML basic", () => {
   const inputBody = `<html><body><h1>Test Title</h1></body></html>`;
@@ -157,6 +157,78 @@ test("getURLsFromHTML none", () => {
   `;
 
   const actual = getURLsFromHTML(inputBody, inputURL);
+  const expected: string[] = [];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getImagesFromHTML absoulte", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <img src="https://blog.boot.dev/logo.png" alt="Logo">
+    </body>
+  </html>
+  `;
+
+  const actual = getImagesFromHTML(inputBody, inputURL);
+  const expected = ["https://blog.boot.dev/logo.png"];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getImagesFromHTML relative", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <img src="/logo.png" alt="Logo">
+    </body>
+  </html>
+  `;
+
+  const actual = getImagesFromHTML(inputBody, inputURL);
+  const expected = ["https://blog.boot.dev/logo.png"];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getImagesFromHTML mixed", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <img src="/logo1.png" alt="Logo">
+      <img src="https://blog.boot.dev/logo2.png" alt="Logo">
+    </body>
+    <main>
+      <img src="https://someimageboard.net/fakeimageurl.jpeg" alt="Logo">
+    </main>
+  </html>
+  `;
+
+  const actual = getImagesFromHTML(inputBody, inputURL);
+  const expected = [
+    "https://blog.boot.dev/logo1.png",
+    "https://blog.boot.dev/logo2.png",
+    "https://someimageboard.net/fakeimageurl.jpeg",
+  ];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getImagesFromHTML none", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <p>No images here!</p>
+    </body>
+  </html>
+  `;
+
+  const actual = getImagesFromHTML(inputBody, inputURL);
   const expected: string[] = [];
 
   expect(actual).toEqual(expected);

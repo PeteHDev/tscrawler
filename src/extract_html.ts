@@ -32,3 +32,22 @@ export function getURLsFromHTML(html: string, baseURL: string): string[] {
     });
     return urls;
 }
+
+export function getImagesFromHTML(html: string, baseURL: string): string[] {
+    const images: string[] = [];
+    const dom = new JSDOM(html);
+    const links = dom.window.document.querySelectorAll("img");
+    links.forEach(link => {
+        const src = link.getAttribute("src");
+        if (src) {
+            let newURL = src;
+            try {
+                const urlObj = new URL(src);
+            } catch {
+                newURL = baseURL + src;
+            }
+            images.push(newURL);
+        }
+    });
+    return images;
+}
