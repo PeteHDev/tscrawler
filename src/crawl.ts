@@ -112,3 +112,46 @@ export async function getHTML(url: string) {
         return;
     }
 }
+
+export async function crawlPage(baseURL: string, currentURL: string = baseURL, pages: Record<string, number> = {}) {
+    const baseURLObj = new URL(baseURL);
+    const currentURLObj = new URL(currentURL);
+    if (baseURLObj.hostname !== currentURLObj.hostname) {
+        return pages;
+    }
+
+    const normCurrentURL = normalizeURL(currentURL);
+    if (!firstVisit(normCurrentURL, pages)) {
+        return pages;
+    }
+
+    console.log(`crawling ${currentURL}`);
+    let html: string | undefined;
+    try {
+        html = await getHTML(currentURL);
+    } catch (err) {
+        console.log(`${(err as Error).message}`);
+        return pages;
+    }
+
+    if (!html) {
+        return pages;
+    }
+
+    const nextURLs = getURLsFromHTML(html, baseURL);
+    for (const nextURL of nextURLs) {
+        pages = await crawlPage(baseURL, nextURL, pages);
+    }
+
+    return pages;
+}
+
+function firstVisit(normalizedURL: string, pages: Record<string, number>) {
+    if (normalizedURL in pages) {
+        pages[normalizedURL] += 1;
+        return false;
+    }
+
+    pages[normalizedURL] = 1;
+    return true;
+}
