@@ -13,3 +13,7 @@ export function getFirstParagraphFromHTML(html: string) {
     const nonMainP = dom.window.document.querySelector("p")?.textContent;
     return main ?? (nonMainP ?? "");
 }
+
+export function getURLsFromHTML(html: string, baseURL: string): string[] {
+    return [];
+}

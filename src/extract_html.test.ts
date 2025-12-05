@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { getH1FromHTML, getFirstParagraphFromHTML } from './extract_html'
+import { getH1FromHTML, getFirstParagraphFromHTML, getURLsFromHTML } from './extract_html'
 
 test("getH1FromHTML basic", () => {
   const inputBody = `<html><body><h1>Test Title</h1></body></html>`;
@@ -31,9 +31,11 @@ test("getH1FromHTML main priority", () => {
 
 test("getFirstParagraphFromHTML basic", () => {
   const inputBody = `
-    <html><body>
+  <html>
+    <body>
       <p>Outside paragraph.</p>
-    </body></html>
+    </body>
+  </html>
   `;
   const actual = getFirstParagraphFromHTML(inputBody);
   const expected = "Outside paragraph.";
@@ -42,13 +44,15 @@ test("getFirstParagraphFromHTML basic", () => {
 
 test("getFirstParagraphFromHTML multiple paragraphs", () => {
   const inputBody = `
-    <html><body>
+  <html>
+    <body>
       <p>Paragraph 1.</p>
       <p>Paragraph 2.</p>
       <p>Paragraph 3.</p>
       <p>Paragraph 4.</p>
       <p>Paragraph 5.</p>
-    </body></html>
+    </body>
+  </html>
   `;
   const actual = getFirstParagraphFromHTML(inputBody);
   const expected = "Paragraph 1.";
@@ -57,9 +61,11 @@ test("getFirstParagraphFromHTML multiple paragraphs", () => {
 
 test("getFirstParagraphFromHTML no paragraphs", () => {
   const inputBody = `
-    <html><body>
+  <html>
+    <body>
       <h1>Some Title</h1>
-    </body></html>
+    </body>
+  </html>
   `;
   const actual = getFirstParagraphFromHTML(inputBody);
   const expected = "";
@@ -81,5 +87,77 @@ test("getFirstParagraphFromHTML main priority", () => {
   `;
   const actual = getFirstParagraphFromHTML(inputBody);
   const expected = "Main paragraph 1.";
+  expect(actual).toEqual(expected);
+});
+
+test("getURLsFromHTML absolute", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <a href="https://blog.boot.dev"><span>Boot.dev</span></a>
+    </body>
+  </html>
+  `;
+
+  const actual = getURLsFromHTML(inputBody, inputURL);
+  const expected = ["https://blog.boot.dev"];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getURLsFromHTML relative", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <a href="/about_page"><span>About Us</span></a>
+    </body>
+  </html>
+  `;
+
+  const actual = getURLsFromHTML(inputBody, inputURL);
+  const expected = ["https://blog.boot.dev/about_page"];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getURLsFromHTML mixed", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <a href="/about_page"><span>About Us</span></a>
+      <a href="https://blog.boot.dev"><span>Boot.dev</span></a>
+      <main>
+        <a href="https://google.com"><span>Google</span></a>
+      </main>
+    </body>
+  </html>
+  `;
+
+  const actual = getURLsFromHTML(inputBody, inputURL);
+  const expected = [
+    "https://blog.boot.dev/about_page",
+    "https://blog.boot.dev",
+    "https://google.com",
+  ];
+
+  expect(actual).toEqual(expected);
+});
+
+test("getURLsFromHTML none", () => {
+  const inputURL = "https://blog.boot.dev";
+  const inputBody = `
+  <html>
+    <body>
+      <p>No links here!</p>
+    </body>
+  </html>
+  `;
+
+  const actual = getURLsFromHTML(inputBody, inputURL);
+  const expected: string[] = [];
+
   expect(actual).toEqual(expected);
 });
