@@ -85,3 +85,30 @@ export function extractPageData(html: string, pageURL: string): PageData {
         image_urls: getImagesFromHTML(html, pageURL),
     };
 }
+
+export async function getHTML(url: string) {
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                "User-Agent": "BootCrawler/1.0",
+            }
+        });
+
+        if (!response.ok) {
+            console.error(`Response status: ${response.status} <--- <${url}>`);
+            return;
+        }
+
+        const contentType = response.headers.get("Content-Type");
+        if (!contentType || !contentType.includes("text/html")) {
+            console.error(`Non-HTML response: ${contentType} <--- <${url}>`);
+            return;
+        }
+
+        return response.text();
+    } catch (error) {
+        console.error(`unexpected error: ${error as Error} <--- <${url}>`);
+        return;
+    }
+}
