@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'vitest';
 import { 
     normalizeURL, 
     getH1FromHTML, 
@@ -6,7 +6,7 @@ import {
     getURLsFromHTML, 
     getImagesFromHTML,
     extractPageData
-} from './crawl'
+} from './crawl';
 
 test("normalizeURL basic", () => {
     const normURLhttp = normalizeURL("http://blog.boot.dev/path/");

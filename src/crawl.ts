@@ -1,5 +1,94 @@
-import { JSDOM } from "jsdom"
-import { Experimental } from "vitest";
+import { JSDOM } from "jsdom";
+import pLimit, { LimitFunction }  from "p-limit";
+
+
+export class ConcurrentCrawler {
+    private baseURL: string;
+    private pages: Record<string, number>;
+    private limit: LimitFunction;
+
+    constructor(baseURL: string, maxConcurrency: number) {
+        this.baseURL = baseURL;
+        this.pages = {};
+        this.limit = pLimit(maxConcurrency);
+    }
+
+    private addPageVisit(normalizedURL: string) {
+        if (normalizedURL in this.pages) {
+            this.pages[normalizedURL] += 1;
+            return false;
+        }
+
+        this.pages[normalizedURL] = 1;
+        return true;
+    }
+
+    private async getHTML(currentURL: string) {
+        return await this.limit(async () => {
+            try {
+                const response = await fetch(currentURL, {
+                    method: "GET",
+                    headers: {
+                        "User-Agent": "BootCrawler/1.0",
+                    }
+                });
+
+                if (!response.ok) {
+                    console.error(`Response status: ${response.status} <--- <${currentURL}>`);
+                    return;
+                }
+
+                const contentType = response.headers.get("Content-Type");
+                if (!contentType || !contentType.includes("text/html")) {
+                    console.error(`Non-HTML response: ${contentType} <--- <${currentURL}>`);
+                    return;
+                }
+
+                return response.text();
+            } catch (error) {
+                console.error(`Unexpected error: ${error as Error} <--- <${currentURL}>`);
+                return;
+            }
+        });
+    }
+
+    private async crawlPage(currentURL: string = this.baseURL) {
+        const baseURLObj = new URL(this.baseURL);
+        const currentURLObj = new URL(currentURL);
+        if (baseURLObj.hostname !== currentURLObj.hostname) {
+            return;
+        }
+
+        const normCurrentURL = normalizeURL(currentURL);
+        if (!this.addPageVisit(normCurrentURL)) {
+            return;
+        }
+
+        console.log(`crawling ${currentURL}`);
+        let html: string | undefined;
+        try {
+            html = await this.getHTML(currentURL);
+        } catch (err) {
+            console.log(`${(err as Error).message}`);
+            return;
+        }
+
+        if (!html) {
+            return;
+        }
+
+        const nextURLs = getURLsFromHTML(html, this.baseURL);
+        
+        const crawlPromises = nextURLs.map((nextURL) => this.crawlPage(nextURL));
+
+        await Promise.all(crawlPromises);
+    }
+
+    public async crawl() {
+        await this.crawlPage(this.baseURL);
+        return this.pages;
+    }
+}
 
 export function getH1FromHTML(html: string) {
     const dom = new JSDOM(html);
@@ -84,74 +173,4 @@ export function extractPageData(html: string, pageURL: string): PageData {
         outgoing_links: getURLsFromHTML(html, pageURL),
         image_urls: getImagesFromHTML(html, pageURL),
     };
-}
-
-export async function getHTML(url: string) {
-    try {
-        const response = await fetch(url, {
-            method: "GET",
-            headers: {
-                "User-Agent": "BootCrawler/1.0",
-            }
-        });
-
-        if (!response.ok) {
-            console.error(`Response status: ${response.status} <--- <${url}>`);
-            return;
-        }
-
-        const contentType = response.headers.get("Content-Type");
-        if (!contentType || !contentType.includes("text/html")) {
-            console.error(`Non-HTML response: ${contentType} <--- <${url}>`);
-            return;
-        }
-
-        return response.text();
-    } catch (error) {
-        console.error(`unexpected error: ${error as Error} <--- <${url}>`);
-        return;
-    }
-}
-
-export async function crawlPage(baseURL: string, currentURL: string = baseURL, pages: Record<string, number> = {}) {
-    const baseURLObj = new URL(baseURL);
-    const currentURLObj = new URL(currentURL);
-    if (baseURLObj.hostname !== currentURLObj.hostname) {
-        return pages;
-    }
-
-    const normCurrentURL = normalizeURL(currentURL);
-    if (!firstVisit(normCurrentURL, pages)) {
-        return pages;
-    }
-
-    console.log(`crawling ${currentURL}`);
-    let html: string | undefined;
-    try {
-        html = await getHTML(currentURL);
-    } catch (err) {
-        console.log(`${(err as Error).message}`);
-        return pages;
-    }
-
-    if (!html) {
-        return pages;
-    }
-
-    const nextURLs = getURLsFromHTML(html, baseURL);
-    for (const nextURL of nextURLs) {
-        pages = await crawlPage(baseURL, nextURL, pages);
-    }
-
-    return pages;
-}
-
-function firstVisit(normalizedURL: string, pages: Record<string, number>) {
-    if (normalizedURL in pages) {
-        pages[normalizedURL] += 1;
-        return false;
-    }
-
-    pages[normalizedURL] = 1;
-    return true;
 }
