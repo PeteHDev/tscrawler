@@ -1,19 +1,37 @@
 import { JSDOM } from "jsdom";
 import pLimit, { LimitFunction }  from "p-limit";
+import { transferableAbortController } from "node:util";
 
 
 export class ConcurrentCrawler {
     private baseURL: string;
     private pages: Record<string, number>;
     private limit: LimitFunction;
+    private maxPages: number;
+    private shouldStop: boolean = false;
+    private allTasks: Set<Promise<void>>;
+    private abortController: AbortController = transferableAbortController();
 
-    constructor(baseURL: string, maxConcurrency: number) {
+    constructor(baseURL: string, maxConcurrency: number, maxPages: number) {
         this.baseURL = baseURL;
         this.pages = {};
         this.limit = pLimit(maxConcurrency);
+        this.maxPages = maxPages;
+        this.allTasks = new Set<Promise<void>>();
     }
 
     private addPageVisit(normalizedURL: string) {
+        if (this.shouldStop) {
+            return false;
+        }
+
+        if (Object.keys(this.pages).length >= this.maxPages) {
+            this.shouldStop = true;
+            console.log("Reached maximum number of pages to crawl.");
+            this.abortController.abort();
+            return false;
+        }
+
         if (normalizedURL in this.pages) {
             this.pages[normalizedURL] += 1;
             return false;
@@ -30,7 +48,8 @@ export class ConcurrentCrawler {
                     method: "GET",
                     headers: {
                         "User-Agent": "BootCrawler/1.0",
-                    }
+                    },
+                    signal: this.abortController.signal,
                 });
 
                 if (!response.ok) {
@@ -53,6 +72,10 @@ export class ConcurrentCrawler {
     }
 
     private async crawlPage(currentURL: string = this.baseURL) {
+        if (this.shouldStop) {
+            return;
+        }
+
         const baseURLObj = new URL(this.baseURL);
         const currentURLObj = new URL(currentURL);
         if (baseURLObj.hostname !== currentURLObj.hostname) {
@@ -78,14 +101,20 @@ export class ConcurrentCrawler {
         }
 
         const nextURLs = getURLsFromHTML(html, this.baseURL);
-        
-        const crawlPromises = nextURLs.map((nextURL) => this.crawlPage(nextURL));
+
+        const crawlPromises = nextURLs.map((nextURL) => { 
+            const task = this.crawlPage(nextURL);
+            this.allTasks.add(task);
+            const crawlPromise = task.finally(() => this.allTasks.delete(task));
+            return crawlPromise;
+        });
 
         await Promise.all(crawlPromises);
     }
 
     public async crawl() {
         await this.crawlPage(this.baseURL);
+        await Promise.all(this.allTasks);
         return this.pages;
     }
 }
