@@ -25,15 +25,15 @@ export class ConcurrentCrawler {
             return false;
         }
 
+        if (normalizedURL in this.pages) {
+            this.pages[normalizedURL] += 1;
+            return false;
+        }
+
         if (Object.keys(this.pages).length >= this.maxPages) {
             this.shouldStop = true;
             console.log("Reached maximum number of pages to crawl.");
             this.abortController.abort();
-            return false;
-        }
-
-        if (normalizedURL in this.pages) {
-            this.pages[normalizedURL] += 1;
             return false;
         }
 
@@ -100,21 +100,26 @@ export class ConcurrentCrawler {
             return;
         }
 
+        if (this.shouldStop) return;
+
         const nextURLs = getURLsFromHTML(html, this.baseURL);
 
-        const crawlPromises = nextURLs.map((nextURL) => { 
+        const crawlPromises: Promise<void>[] = [];
+        for (const nextURL of nextURLs) {
+            if (this.shouldStop) break;
+
             const task = this.crawlPage(nextURL);
             this.allTasks.add(task);
-            const crawlPromise = task.finally(() => this.allTasks.delete(task));
-            return crawlPromise;
-        });
+            task.finally(() => this.allTasks.delete(task));
+            crawlPromises.push(task);
+        }
 
         await Promise.all(crawlPromises);
     }
 
-    public async crawl() {
+    async crawl() {
         await this.crawlPage(this.baseURL);
-        await Promise.all(this.allTasks);
+        await Promise.allSettled(this.allTasks);
         return this.pages;
     }
 }
