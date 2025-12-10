@@ -7,7 +7,7 @@ export function writeCSVReport(
     filename: string = "report.csv"
 ): void {
     const file = path.resolve(process.cwd(), filename);
-    const headers = ["page_url", "h1", "first_paragraph", "outgoing_links_urls", "image_urls"];
+    const headers = ["page_url", "h1", "first_paragraph", "outgoing_link_urls", "image_urls"];
     const rows: string[] = [headers.join(",")];
 
     for (const page of Object.values(pageData)) {

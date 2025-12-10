@@ -39,7 +39,6 @@ async function main() {
   console.log(`starting crawl of: ${baseURL}...`);
 
   const pages = await crawlSiteAsync(baseURL, maxConcurrency, maxPages);
-  console.log(pages);
   writeCSVReport(pages);
 
   process.exit(0);
