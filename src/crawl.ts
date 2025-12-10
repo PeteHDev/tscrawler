@@ -6,6 +6,7 @@ import { transferableAbortController } from "node:util";
 export class ConcurrentCrawler {
     private baseURL: string;
     private pages: Record<string, number>;
+    private data: Record<string, PageData>;
     private limit: LimitFunction;
     private maxPages: number;
     private shouldStop: boolean = false;
@@ -15,6 +16,7 @@ export class ConcurrentCrawler {
     constructor(baseURL: string, maxConcurrency: number, maxPages: number) {
         this.baseURL = baseURL;
         this.pages = {};
+        this.data = {};
         this.limit = pLimit(maxConcurrency);
         this.maxPages = maxPages;
         this.allTasks = new Set<Promise<void>>();
@@ -102,7 +104,8 @@ export class ConcurrentCrawler {
 
         if (this.shouldStop) return;
 
-        const nextURLs = getURLsFromHTML(html, this.baseURL);
+        this.data[normCurrentURL] = extractPageData(html, currentURL);
+        const nextURLs = this.data[normCurrentURL].outgoing_links;
 
         const crawlPromises: Promise<void>[] = [];
         for (const nextURL of nextURLs) {
@@ -121,6 +124,10 @@ export class ConcurrentCrawler {
         await this.crawlPage(this.baseURL);
         await Promise.allSettled(this.allTasks);
         return this.pages;
+    }
+
+    getGatheredData() {
+        return this.data;
     }
 }
 

@@ -1,9 +1,10 @@
 import { ConcurrentCrawler } from "./crawl";
+import { writeCSVReport } from "./report";
 
 async function crawlSiteAsync(baseURL: string, maxConcurrency: number = 1, maxPages: number = 10) {
   const crawler = new ConcurrentCrawler(baseURL, maxConcurrency, maxPages);
   const pages = await crawler.crawl();
-  return pages;
+  return crawler.getGatheredData();
 }
 
 async function main() {
@@ -39,6 +40,7 @@ async function main() {
 
   const pages = await crawlSiteAsync(baseURL, maxConcurrency, maxPages);
   console.log(pages);
+  writeCSVReport(pages);
 
   process.exit(0);
 }
