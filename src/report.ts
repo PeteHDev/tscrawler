@@ -20,7 +20,12 @@ export function writeCSVReport(
     }
 
     const csvContent = rows.join("\n");
-    fs.writeFileSync(file, csvContent);
+    try {
+        fs.writeFileSync(file, csvContent, 'utf8');
+        console.log('CSV file saved successfully!');
+    } catch (err) {
+        console.error('Error writing CSV file:', err);
+    }
 }
 
 function csvEscape(field: string) {
